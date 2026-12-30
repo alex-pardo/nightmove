@@ -5,7 +5,9 @@
   "type": "module",
   "license": "GPL-3.0-only",
   "scripts": {
+    "predev": "node scripts/copy-engine.ts",
     "dev": "vite",
+    "prebuild": "node scripts/copy-engine.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
