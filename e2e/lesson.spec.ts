@@ -134,7 +134,7 @@ test('playout: a damaged position falls back to the start', async ({ page }) => 
 for (const [name, step, id] of [['unknown lesson', 0, 'nope'], ['step out of range', 99, 'sample']] as const) {
   test(`${name} goes Home and is cleared`, async ({ page }) => {
     await start(page, step, id)
-    await expect(page.getByRole('heading', { name: 'Checkmate' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Nightmove' })).toBeVisible()
     await expect.poll(async () => (await readSave(page)).current).toBeNull()
   })
 }

@@ -1,6 +1,6 @@
-# Checkmate: spec
+# Nightmove: spec
 
-Status: **building since 2026-12-30**. Intent: [docs/intent/checkmate.md](../intent/checkmate.md). Plan: [tasks/plan.md](../../tasks/plan.md).
+Status: **building since 2026-12-30**. Intent: [docs/intent/nightmove.md](../intent/nightmove.md). Plan: [tasks/plan.md](../../tasks/plan.md).
 
 ## 1. What we're building
 
@@ -194,7 +194,7 @@ No backend, database, analytics or AI calls. No service worker, so the app needs
 
 **Puzzle supply** is not a concern. In a sample of about 10% of the database, after keeping only well-rated puzzles, forks alone had 3,476 under difficulty 1000. The thinnest topics at our difficulty are trapped piece (236 under 1200) and removing the defender (289), before counting the other 90%.
 
-**License.** Stockfish and chessground are GPL-3.0, so Checkmate will be GPL-3.0 too, with a link to its source in Settings.
+**License.** Stockfish and chessground are GPL-3.0, so Nightmove will be GPL-3.0 too, with a link to its source in Settings.
 
 ### Commands (set up in task 1)
 

@@ -7,7 +7,7 @@ import './settings.css'
 function damagedCopies(): string[] {
   try {
     return Object.keys(localStorage)
-      .filter((key) => key.startsWith('checkmate-damaged'))
+      .filter((key) => key.startsWith('nightmove-damaged'))
       .map((key) => localStorage.getItem(key) ?? '')
   } catch {
     return []
@@ -48,7 +48,7 @@ export function Settings({ save, update, onExit }: ScreenProps) {
 
   function check() {
     const found = parseSave(text)
-    setMessage(found ? '' : "This isn't a complete Checkmate backup. Nothing was changed.")
+    setMessage(found ? '' : "This isn't a complete Nightmove backup. Nothing was changed.")
     setPending(found)
   }
 
@@ -142,8 +142,8 @@ export function Settings({ save, update, onExit }: ScreenProps) {
 
       <h2>About</h2>
       <p>
-        Checkmate is free software under GPL-3.0.{' '}
-        <a href="https://github.com/alex-pardo/checkmate" target="_blank" rel="noreferrer">Source code</a>
+        Nightmove is free software under GPL-3.0.{' '}
+        <a href="https://github.com/alex-pardo/nightmove" target="_blank" rel="noreferrer">Source code</a>
       </p>
       <ul class="licenses">
         <li>

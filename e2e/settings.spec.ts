@@ -86,7 +86,7 @@ test('invalid backup text changes nothing', async ({ page }) => {
   await page.getByRole('button', { name: 'Restore a backup' }).click()
   await page.getByLabel('Backup text').fill('{"version": 1}')
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
-  await expect(page.getByText("This isn't a complete Checkmate backup. Nothing was changed.")).toBeVisible()
+  await expect(page.getByText("This isn't a complete Nightmove backup. Nothing was changed.")).toBeVisible()
   expect(await readSave(page)).toEqual(before)
 })
 

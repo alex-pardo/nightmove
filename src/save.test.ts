@@ -84,40 +84,40 @@ describe('save', () => {
   })
 
   it('keeps damaged data in a copy and does not overwrite it', () => {
-    mem.setItem('checkmate', 'not json')
+    mem.setItem('nightmove', 'not json')
     expect(loadSave()).toEqual({ save: newSave(), damaged: true })
-    expect(mem.getItem('checkmate-damaged')).toBe('not json')
-    expect(mem.getItem('checkmate')).toBe('not json')
+    expect(mem.getItem('nightmove-damaged')).toBe('not json')
+    expect(mem.getItem('nightmove')).toBe('not json')
     loadSave()
     expect([...mem.items.values()].filter((v) => v === 'not json')).toHaveLength(2)
   })
 
   it('keeps two different damaged copies', () => {
-    mem.setItem('checkmate', 'first junk')
+    mem.setItem('nightmove', 'first junk')
     loadSave()
-    mem.setItem('checkmate', 'second junk')
+    mem.setItem('nightmove', 'second junk')
     loadSave()
     loadSave()
-    expect(mem.getItem('checkmate-damaged')).toBe('first junk')
+    expect(mem.getItem('nightmove-damaged')).toBe('first junk')
     expect([...mem.items.values()].filter((v) => v === 'second junk')).toHaveLength(2)
   })
 
   it('refuses to store over damaged data when its copy cannot be kept', () => {
-    mem.setItem('checkmate', 'bad')
+    mem.setItem('nightmove', 'bad')
     useStorage({ getItem: (k: string) => mem.getItem(k), setItem: () => {
       throw new Error('full')
     } })
     expect(loadSave().damaged).toBe(true)
     expect(storeSave(newSave())).toBe(false)
-    expect(mem.getItem('checkmate')).toBe('bad')
+    expect(mem.getItem('nightmove')).toBe('bad')
   })
 
   it('restore rejects invalid text and leaves storage untouched', () => {
     storeSave(filled())
-    const before = mem.getItem('checkmate')
+    const before = mem.getItem('nightmove')
     expect(restoreSave('{"version":1}')).toBeNull()
     expect(restoreSave('not json')).toBeNull()
-    expect(mem.getItem('checkmate')).toBe(before)
+    expect(mem.getItem('nightmove')).toBe(before)
   })
 
   it('restore accepts pasted text with surrounding whitespace', () => {

@@ -70,7 +70,7 @@ test('solve a multi-move puzzle without showing topic or rating', async ({ page 
   await expect(page.getByText('Topic: fork')).toBeVisible()
 
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('heading', { name: 'Checkmate' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nightmove' })).toBeVisible()
 
   const save = await readSave(page)
   expect(save.current).toBeNull()

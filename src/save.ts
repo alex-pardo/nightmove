@@ -159,8 +159,8 @@ export function parseSave(text: string): Save | null {
   }
 }
 
-const KEY = 'checkmate'
-const DAMAGED = 'checkmate-damaged'
+const KEY = 'nightmove'
+const DAMAGED = 'nightmove-damaged'
 // Set when stored text could not be read or copied: storeSave then refuses, so the original is never overwritten.
 let keepOriginal = false
 

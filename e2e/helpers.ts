@@ -7,13 +7,13 @@ export async function openWith(page: Page, change: (save: Save) => void = () => 
   save.welcomed = true
   change(save)
   await page.addInitScript((text) => {
-    if (!localStorage.getItem('checkmate')) localStorage.setItem('checkmate', text)
+    if (!localStorage.getItem('nightmove')) localStorage.setItem('nightmove', text)
   }, JSON.stringify(save))
   await page.goto('/')
 }
 
 export const readSave = (page: Page): Promise<Save> =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('checkmate')!))
+  page.evaluate(() => JSON.parse(localStorage.getItem('nightmove')!))
 
 export async function squareCenter(page: Page, square: string, orientation: 'white' | 'black' = 'white') {
   const board = page.getByTestId('board').locator('cg-board')

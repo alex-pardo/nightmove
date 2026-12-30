@@ -189,7 +189,7 @@ test('full placement: mix solved, wrong, and I don’t know, reload mid-puzzle a
   }
 
   await page.getByRole('button', { name: 'Start' }).click()
-  await expect(page.getByRole('heading', { name: 'Checkmate' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Nightmove' })).toBeVisible()
   await expect(page.getByRole('heading', { name: `Level ${chosenId}: ${levels[chosenIdx].title}` })).toBeVisible()
 
   const afterStart = await readSave(page)

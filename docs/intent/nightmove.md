@@ -1,4 +1,4 @@
-# Checkmate: intent
+# Nightmove: intent
 
 Confirmed by Alex on 2026-12-30.
 

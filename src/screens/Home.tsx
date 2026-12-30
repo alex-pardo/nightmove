@@ -63,7 +63,7 @@ export function Home({ save, update, onOpen, onView }: HomeProps) {
 
   return (
     <main class="page home">
-      <h1>Checkmate</h1>
+      <h1>Nightmove</h1>
       {save.placement.done && progress(shown)}
       <div class="actions">
         {failed && <p role="alert">Couldn’t load the puzzle. Check your connection and try again.</p>}

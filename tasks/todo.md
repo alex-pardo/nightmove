@@ -1,6 +1,6 @@
-# Checkmate: tasks
+# Nightmove: tasks
 
-Spec: [docs/spec/checkmate.md](../docs/spec/checkmate.md). Plan: [tasks/plan.md](plan.md).
+Spec: [docs/spec/nightmove.md](../docs/spec/nightmove.md). Plan: [tasks/plan.md](plan.md).
 
 Size: S is 1–2 main files, M is 3–5. Every task also needs `npm test` and `npm run build` to pass.
 
