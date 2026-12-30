@@ -21,10 +21,41 @@
   touch-action: none;
 }
 
+/* Muted squares: the usual cream board is too bright for a dark room. */
+.board-square cg-board {
+  background: conic-gradient(#66584b 25%, #9a8a75 0 50%, #66584b 0 75%, #9a8a75 0) 0 0 / 25% 25%;
+}
+
 .board-square coords {
   font-size: 11px;
   font-weight: 600;
-  opacity: 0.9;
+  opacity: 1;
+}
+
+.board-square coords.files {
+  left: 0;
+  bottom: 0;
+  text-align: right;
+  text-transform: none;
+}
+
+.board-square coords coord {
+  color: #14110e !important;
+  padding: 0 3px;
+}
+
+/* Light text on the dark squares; which ones are dark depends on the side at the bottom. */
+.board-square coords:not(.black) coord:nth-child(odd),
+.board-square coords.black coord:nth-child(even) {
+  color: #efe6da !important;
+}
+
+.board-square cg-board square.move-dest {
+  background: radial-gradient(rgba(190, 235, 170, 0.75) 19%, transparent 20%);
+}
+
+.board-square cg-board square.oc.move-dest {
+  background: radial-gradient(transparent 0 79%, rgba(190, 235, 170, 0.75) 80%);
 }
 
 .board-promo {
