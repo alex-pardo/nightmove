@@ -1,4 +1,6 @@
 import { useRef, useState } from 'preact/hooks'
+import { levels } from './lessons/index.ts'
+import { advance } from './next.ts'
 import { loadSave, storeSave, type Save } from './save.ts'
 import { Game } from './screens/Game.tsx'
 import { Home } from './screens/Home.tsx'
@@ -26,6 +28,7 @@ export function App() {
   const update: ScreenProps['update'] = (change) => {
     const next = structuredClone(latest.current)
     change(next)
+    advance(next, levels) // a lesson, puzzle or game may have finished the level
     latest.current = next
     setStored(storeSave(next))
     setSave(next)

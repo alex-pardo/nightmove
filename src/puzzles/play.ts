@@ -11,7 +11,7 @@ function parseUci(uci: string): { from: Square; to: Square; promotion?: Promotio
   }
 }
 
-function playUci(fen: string, uci: string): { fen: string; lastMove: [Square, Square]; mate: boolean } | null {
+export function playUci(fen: string, uci: string): { fen: string; lastMove: [Square, Square]; mate: boolean } | null {
   const chess = new Chess(fen)
   const moved = chess.move(parseUci(uci))
   if (!moved) return null

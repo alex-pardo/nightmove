@@ -70,7 +70,7 @@ test('solve a multi-move puzzle without showing topic or rating', async ({ page 
   await expect(page.getByText('Topic: fork')).toBeVisible()
 
   await page.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('button', { name: 'Play a game' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Checkmate' })).toBeVisible()
 
   const save = await readSave(page)
   expect(save.current).toBeNull()
@@ -87,7 +87,10 @@ test('wrong move marks missed, finishes into comeBack, and end reload does not d
 
   await tapSquare(page, 'g5')
   await tapSquare(page, 'e6')
-  await expect(page.getByText('✗ Not this one. Try again.')).toBeVisible()
+  // The reason and the opponent's reply are shown, and then the puzzle position comes back.
+  await expect(page.getByText(/✗ Not this one\. \w+/)).toBeVisible()
+  await expect(board).not.toHaveAttribute('data-fen', fenAfter(MULTI, 1))
+  await page.getByRole('button', { name: 'Try again' }).click()
   await expect(board).toHaveAttribute('data-fen', fenAfter(MULTI, 1))
 
   await expect.poll(async () => (await readSave(page)).current).toMatchObject({ missed: true, moveIndex: 1 })
@@ -237,4 +240,17 @@ test('fits 375x667 without sideways scroll and keeps buttons >= 48px', async ({ 
   })
   expect(layout.overflowX).toBe(false)
   expect(layout.minButtonHeight).toBeGreaterThanOrEqual(48)
+})
+
+test('a wrong move works without the engine', async ({ page }) => {
+  await page.context().route('**/engine/**', (r) => r.abort())
+  await mockPuzzles(page)
+  await startPuzzle(page, MULTI[0], 'fork')
+  const board = page.getByTestId('board')
+  await expect(board).toHaveAttribute('data-fen', fenAfter(MULTI, 1))
+  await tapSquare(page, 'g5')
+  await tapSquare(page, 'e6')
+  await expect(page.getByText('✗ Not this one. There is a better move.')).toBeVisible()
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(board).toHaveAttribute('data-fen', fenAfter(MULTI, 1))
 })

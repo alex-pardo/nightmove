@@ -2,9 +2,13 @@ import { Chess, type Square } from 'chess.js'
 import { useEffect, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app.tsx'
 import { Board, type BoardProps } from '../chess/Board.tsx'
+import { analyse } from '../chess/engine.ts'
+import { explain, type Explanation } from '../chess/explain.ts'
+import { levels } from '../lessons/index.ts'
+import { finishPuzzle } from '../next.ts'
 import { loadTopic } from '../puzzles/pick.ts'
-import { recordPuzzle, today } from '../puzzles/rating.ts'
-import { evaluatePuzzleMove, isOpponentTurn, isPuzzleFinished, positionAt } from '../puzzles/play.ts'
+import { today } from '../puzzles/rating.ts'
+import { evaluatePuzzleMove, isOpponentTurn, isPuzzleFinished, playUci, positionAt } from '../puzzles/play.ts'
 import { TOPIC_LABELS, type PuzzleRow } from '../puzzles/topics.ts'
 import './puzzle.css'
 
@@ -20,11 +24,19 @@ type LoadState =
   | { status: 'missing' }
   | { status: 'ready'; row: PuzzleRow }
 
+/** A wrong move stays on the board with its explanation until "Try again". */
+type WrongMove = {
+  text: string
+  fen: string
+  lastMove: [Square, Square]
+  arrows?: Explanation['arrows']
+}
+
 export function Puzzle({ save, update, onExit }: ScreenProps) {
   const current = save.current?.kind === 'puzzle' ? save.current : null
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
-  const [wrong, setWrong] = useState(false)
+  const [wrong, setWrong] = useState<WrongMove | null>(null)
   const [hintFrom, setHintFrom] = useState<Square | null>(null)
   const [altEnd, setAltEnd] = useState<{ fen: string; lastMove: [Square, Square] } | null>(null)
 
@@ -32,7 +44,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
     if (!current) return
     let cancelled = false
     setLoadState({ status: 'loading' })
-    setWrong(false)
+    setWrong(null)
     setHintFrom(null)
     setAltEnd(null)
 
@@ -44,6 +56,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
           setLoadState({ status: 'missing' })
           update((s) => {
             if (s.current?.kind === 'puzzle' && s.current.id === current.id) s.current = null
+            s.comeBack = s.comeBack.filter((c) => c.id !== current.id)
           })
           onExit()
           return
@@ -60,7 +73,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
   }, [current?.id, current?.topic, attempt])
 
   useEffect(() => {
-    setWrong(false)
+    setWrong(null)
     setHintFrom(null)
   }, [current?.id, current?.moveIndex])
 
@@ -119,27 +132,45 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
   const playerLabel = playerColor === 'white' ? 'White' : 'Black'
   const finished = isPuzzleFinished(current.moveIndex, moves.length)
   const opponentTurn = isOpponentTurn(current.moveIndex, moves.length)
-  const canPlay = !finished && !opponentTurn
+  const canPlay = !finished && !opponentTurn && !wrong
 
   const pos = positionAt(startFen, moves, current.moveIndex)
-  const displayFen = finished && altEnd ? altEnd.fen : pos.fen
-  const displayLastMove = finished && altEnd ? altEnd.lastMove : pos.lastMove
+  const shown = wrong ?? (finished && altEnd ? altEnd : pos)
+  const displayFen = shown.fen
+  const displayLastMove = shown.lastMove
 
-  // Task 12: replace wrong-move feedback and add reply arrows here.
-  const arrows: BoardProps['arrows'] = hintFrom ? [{ from: hintFrom, color: 'yellow' }] : undefined
+  const arrows: BoardProps['arrows'] = wrong ? wrong.arrows : hintFrom ? [{ from: hintFrom, color: 'yellow' }] : undefined
+
+  async function showWrong(fen: string, uci: string) {
+    const mine = playUci(fen, uci)!
+    const shown: WrongMove = { text: '', fen: mine.fen, lastMove: mine.lastMove }
+    setWrong(shown)
+    let next: WrongMove
+    try {
+      const after = await analyse(mine.fen, { depth: 10, lines: 1 })
+      // Without the player's own options, so that the text can't give the right move away.
+      const { text, arrows } = explain(fen, uci, [], after)
+      const reply = after[0] && playUci(mine.fen, after[0].uci)
+      next = { text, arrows, fen: reply?.fen ?? mine.fen, lastMove: reply?.lastMove ?? mine.lastMove }
+    } catch {
+      next = { ...shown, text: 'There is a better move.' }
+    }
+    // Only if this move is still the one on the board.
+    setWrong((now) => (now === shown ? next : now))
+  }
 
   function applyMove(uci: string, viaShowMe: boolean) {
     if (!current || !canPlay) return
     const decision = evaluatePuzzleMove(displayFen, moves, current.moveIndex, uci)
     if (decision.kind === 'wrong') {
-      setWrong(true)
+      showWrong(displayFen, uci)
       update((s) => {
         if (s.current?.kind === 'puzzle') s.current.missed = true
       })
       return
     }
 
-    setWrong(false)
+    setWrong(null)
     setHintFrom(null)
     if (decision.kind === 'mate' && uci !== moves[current.moveIndex]) {
       setAltEnd({ fen: decision.fen, lastMove: decision.lastMove })
@@ -155,7 +186,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
     if (!current || !canPlay) return
     const expected = moves[current.moveIndex]
     if (!expected) return
-    setWrong(false)
+    setWrong(null)
     setHintFrom(expected.slice(0, 2) as Square)
     update((s) => {
       if (s.current?.kind === 'puzzle') s.current.hinted = true
@@ -173,7 +204,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
     update((s) => {
       if (s.current?.kind !== 'puzzle') return
       const outcome = s.current.missed ? 'missed' : s.current.hinted ? 'hinted' : 'solved'
-      recordPuzzle(s, { id: row[0], topic: s.current.topic, rating: row[3] }, outcome, today())
+      finishPuzzle(s, levels, { id: row[0], topic: s.current.topic, rating: row[3] }, outcome, today())
       s.current = null
     })
     onExit()
@@ -205,13 +236,15 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
             <p class="puzzle-topic muted">Topic: {TOPIC_LABELS[current.topic]}</p>
           </>
         ) : wrong ? (
-          <p class="puzzle-wrong">✗ Not this one. Try again.</p>
+          <p class="puzzle-wrong">✗ Not this one. {wrong.text}</p>
         ) : null}
       </div>
 
       <div class="puzzle-actions">
         {finished ? (
           <button type="button" class="primary puzzle-grow" onClick={handleDone}>Done</button>
+        ) : wrong ? (
+          <button type="button" class="primary puzzle-grow" onClick={() => setWrong(null)}>Try again</button>
         ) : (
           <>
             <button type="button" class="puzzle-grow" disabled={!canPlay} onClick={handleHint}>Hint</button>

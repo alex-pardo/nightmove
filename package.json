@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "test:e2e": "playwright test",
-    "puzzles": "node scripts/build-puzzles.ts"
+    "puzzles": "node scripts/build-puzzles.ts",
+    "bot:check": "node scripts/bot-check.ts"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
