@@ -1,4 +1,5 @@
 import { level1Lessons } from './level1.ts'
+import { level2Lessons } from './level2.ts'
 import { sample } from './sample.ts'
 import type { Lesson, Level } from './types.ts'
 
@@ -10,7 +11,7 @@ export const levels: Level[] = [
     difficulty: [400, 700],
     lessons: level1Lessons,
   },
-  { id: 2, title: 'Finish the game', topics: ['mateIn1', 'backRankMate'], difficulty: [600, 850], lessons: [] },
+  { id: 2, title: 'Finish the game', topics: ['mateIn1', 'backRankMate'], difficulty: [600, 850], lessons: level2Lessons },
   { id: 3, title: 'Two threats at once', topics: ['fork', 'pin', 'skewer'], difficulty: [750, 1000], lessons: [] },
   { id: 4, title: 'Start well', topics: ['opening', 'fork', 'hangingPiece'], difficulty: [850, 1050], lessons: [] },
   {

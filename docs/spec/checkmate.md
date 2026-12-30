@@ -1,6 +1,6 @@
 # Checkmate: spec
 
-Status: **planning only. Questions answered 2026-12-30; building waits for Alex to say go**. Intent: [docs/intent/checkmate.md](../intent/checkmate.md). Plan: [tasks/plan.md](../../tasks/plan.md).
+Status: **building since 2026-12-30**. Intent: [docs/intent/checkmate.md](../intent/checkmate.md). Plan: [tasks/plan.md](../../tasks/plan.md).
 
 ## 1. What we're building
 

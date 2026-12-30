@@ -30,6 +30,7 @@ const MAX_TEXT = 200
  */
 const EXCEPTIONS: Record<string, { alsoGood?: string[]; noEngine?: true; reason: string }> = {
   'forgotten-rules:2': { alsoGood: ['Nxd4'], reason: 'The exercise is to castle; taking d4 is just as good.' },
+  'no-stalemate:4': { alsoGood: ['Kc6'], reason: 'The exercise is which piece to promote to; the king move also wins.' },
   'sample:2': { noEngine: true, reason: 'Screen-test lesson: with a queen up, almost every move wins.' },
 }
 

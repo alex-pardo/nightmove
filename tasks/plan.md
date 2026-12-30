@@ -1,6 +1,6 @@
 # Checkmate: implementation plan
 
-Status: **planning only. Questions answered 2026-12-30; building waits for Alex to say go**. Spec: [docs/spec/checkmate.md](../docs/spec/checkmate.md). Full tasks with checkboxes: [tasks/todo.md](todo.md).
+Status: **building since 2026-12-30**. Spec: [docs/spec/checkmate.md](../docs/spec/checkmate.md). Full tasks with checkboxes: [tasks/todo.md](todo.md).
 
 ## Overview
 
