@@ -25,7 +25,12 @@ function progress(save: Save) {
   )
 }
 
-export function Home({ save, update, onOpen }: ScreenProps & { onOpen: () => void }) {
+interface HomeProps extends ScreenProps {
+  onOpen: () => void
+  onView: (view: 'path' | 'settings') => void
+}
+
+export function Home({ save, update, onOpen, onView }: HomeProps) {
   const [loading, setLoading] = useState(false)
   const [failed, setFailed] = useState(false)
   const busy = useRef(false)
@@ -68,6 +73,10 @@ export function Home({ save, update, onOpen }: ScreenProps & { onOpen: () => voi
             Look again: {again.title}
           </button>
         )}
+        <div class="home-links">
+          {save.placement.done && <button onClick={() => onView('path')}>Path</button>}
+          <button onClick={() => onView('settings')}>Settings</button>
+        </div>
         <button class="primary home-continue" disabled={loading} onClick={onContinue}>Continue</button>
       </div>
     </main>

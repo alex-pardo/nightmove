@@ -87,6 +87,8 @@ function resumeReason(current: Activity, levels: readonly Level[]): string {
       return 'You have an unfinished puzzle'
     case 'game':
       return 'Your game is waiting'
+    case 'testout':
+      return `Finish testing out of level ${current.level}`
     case 'review':
       return 'Finish your game review'
   }

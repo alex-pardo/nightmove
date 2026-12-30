@@ -68,6 +68,8 @@ describe('save', () => {
       { kind: 'lesson', id: 'l1', step: 0 },
       { kind: 'lesson', id: 'l1', step: 2, fen: '8/8/8/8/8/8/8/K6k w - - 0 1' },
       { kind: 'game', pgn: '', color: 'w', strength: 10, takebacksLeft: 0 },
+      { kind: 'testout', level: 3, results: [true, false] },
+      { kind: 'testout', level: 9, results: [], puzzle: { id: 'abc12', topic: 'fork', moveIndex: 1 } },
       { kind: 'review', game: 0, mistake: 1 },
     ]
     for (const current of activities) {

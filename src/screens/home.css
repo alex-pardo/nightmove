@@ -2,3 +2,5 @@
 .home p { margin: 6px 0; }
 .home-reason { text-align: center; }
 .home-continue { min-height: 56px; }
+.home-links { display: flex; gap: 10px; }
+.home-links button { flex: 1; }

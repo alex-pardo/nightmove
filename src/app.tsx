@@ -5,8 +5,11 @@ import { loadSave, storeSave, type Save } from './save.ts'
 import { Game } from './screens/Game.tsx'
 import { Home } from './screens/Home.tsx'
 import { Lesson } from './screens/Lesson.tsx'
+import { Path } from './screens/Path.tsx'
 import { Placement } from './screens/Placement.tsx'
 import { Puzzle } from './screens/Puzzle.tsx'
+import { Settings } from './screens/Settings.tsx'
+import { TestOut } from './screens/TestOut.tsx'
 import { isInstalled, Welcome } from './screens/Welcome.tsx'
 
 export interface ScreenProps {
@@ -17,12 +20,14 @@ export interface ScreenProps {
   onExit: () => void
 }
 
+type View = 'home' | 'path' | 'settings' | 'activity'
+
 const loaded = loadSave()
 
 export function App() {
   const [save, setSave] = useState(loaded.save)
   const [stored, setStored] = useState(true)
-  const [home, setHome] = useState(true)
+  const [view, setView] = useState<View>('home')
   const latest = useRef(save)
 
   const update: ScreenProps['update'] = (change) => {
@@ -33,24 +38,28 @@ export function App() {
     setStored(storeSave(next))
     setSave(next)
   }
-  const props: ScreenProps = { save, update, onExit: () => setHome(true) }
+  const props: ScreenProps = { save, update, onExit: () => setView('home') }
 
   if (!save.welcomed && !isInstalled()) {
     return <Welcome onContinue={() => update((s) => void (s.welcomed = true))} />
   }
 
-  const kind = home ? undefined : save.current?.kind
+  const kind = view === 'activity' ? save.current?.kind : undefined
+  const open = () => setView('activity')
   return (
     <>
       {!stored && <p class="warning" role="alert">Your progress can’t be saved on this device right now.</p>}
-      {loaded.damaged && home && (
+      {loaded.damaged && view === 'home' && (
         <p class="warning" role="alert">Your saved progress couldn’t be read. A copy was kept.</p>
       )}
       {kind === 'game' ? <Game {...props} />
         : kind === 'puzzle' ? <Puzzle {...props} />
         : kind === 'placement' ? <Placement {...props} />
         : kind === 'lesson' ? <Lesson {...props} />
-        : <Home {...props} onOpen={() => setHome(false)} />}
+        : kind === 'testout' ? <TestOut {...props} />
+        : view === 'path' ? <Path {...props} onOpen={open} />
+        : view === 'settings' ? <Settings {...props} />
+        : <Home {...props} onOpen={open} onView={setView} />}
     </>
   )
 }

@@ -8,6 +8,8 @@ export type Activity =
   | { kind: 'lesson'; id: string; step: number; fen?: string }
   | { kind: 'puzzle'; id: string; topic: Topic; moveIndex: number; hinted: boolean; missed: boolean }
   | { kind: 'game'; pgn: string; color: 'w' | 'b'; strength: number; takebacksLeft: number }
+  /** 5 puzzles from a level: 4 right skips it. */
+  | { kind: 'testout'; level: number; results: boolean[]; puzzle?: { id: string; topic: Topic; moveIndex: number } }
   | { kind: 'review'; game: number; mistake: number }
 
 export interface Save {
@@ -63,14 +65,19 @@ const answer = (x: unknown): Answer => {
   return { id: str(o.id), topic: topic(o.topic), rating: num(o.rating), correct: bool(o.correct) }
 }
 
+const openPuzzle = (x: unknown) => {
+  if (x === undefined) return {}
+  const p = obj(x)
+  return { puzzle: { id: str(p.id), topic: topic(p.topic), moveIndex: int(p.moveIndex) } }
+}
+
 function activity(x: unknown): Activity {
   const o = obj(x)
   switch (o.kind) {
-    case 'placement': {
-      if (o.puzzle === undefined) return { kind: 'placement' }
-      const p = obj(o.puzzle)
-      return { kind: 'placement', puzzle: { id: str(p.id), topic: topic(p.topic), moveIndex: int(p.moveIndex) } }
-    }
+    case 'placement':
+      return { kind: 'placement', ...openPuzzle(o.puzzle) }
+    case 'testout':
+      return { kind: 'testout', level: int(o.level, 1), results: arr(o.results, bool), ...openPuzzle(o.puzzle) }
     case 'lesson':
       return { kind: 'lesson', id: str(o.id), step: int(o.step), fen: o.fen === undefined ? undefined : str(o.fen) }
     case 'puzzle':
