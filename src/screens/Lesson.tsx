@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app.tsx'
 import { Board, type BoardProps } from '../chess/Board.tsx'
+import { analyse, Cancelled } from '../chess/engine.ts'
 import { findLesson } from '../lessons/index.ts'
 import type { Arrow, Square, Step } from '../lessons/types.ts'
 import './lesson.css'
@@ -40,9 +41,15 @@ export function Lesson({ save, update, onExit }: ScreenProps) {
     })
   }
 
+  function store(fen: string | undefined) {
+    update((s) => {
+      if (s.current?.kind === 'lesson') s.current.fen = fen
+    })
+  }
+
   function done() {
     update((s) => {
-      const entry = (s.levels[level.id] ??= { status: 'current', lessonsDone: [], gameReviewed: false })
+      const entry = (s.levels[level.id] ??= { status: 'current', lessonsDone: [], recent: [], gameReviewed: false })
       if (!entry.lessonsDone.includes(lesson.id)) entry.lessonsDone.push(lesson.id)
       s.current = null
     })
@@ -58,7 +65,9 @@ export function Lesson({ save, update, onExit }: ScreenProps) {
           <progress value={current.step} max={total} aria-label="Lesson progress" />
         </div>
       </div>
-      {step ? (
+      {step?.kind === 'playout' ? (
+        <Playout key={`${lesson.id}-${current.step}`} step={step} stored={current.fen} onPosition={store} onNext={next} />
+      ) : step ? (
         <StepView key={`${lesson.id}-${current.step}`} step={step} onNext={next} />
       ) : (
         <div class="lesson-body">
@@ -73,7 +82,9 @@ export function Lesson({ save, update, onExit }: ScreenProps) {
   )
 }
 
-function StepView({ step, onNext }: { step: Step; onNext: () => void }) {
+const orientationOf = (step: Step) => ((step.fen.split(' ')[1] === 'b') !== Boolean(step.flip) ? 'black' : 'white')
+
+function StepView({ step, onNext }: { step: Exclude<Step, { kind: 'playout' }>; onNext: () => void }) {
   const [solved, setSolved] = useState(step.kind === 'show')
   const [feedback, setFeedback] = useState({ text: '', count: 0 })
   const [played, setPlayed] = useState<{ fen: string; lastMove: [Square, Square] }>()
@@ -85,9 +96,6 @@ function StepView({ step, onNext }: { step: Step; onNext: () => void }) {
   const say = (text: string) => setFeedback((f) => ({ text, count: f.count + 1 }))
   const right = (text: string) => say(`✓ Right. ${text}`)
   const wrong = (text: string) => say(`✗ Not this one. ${text}`)
-
-  const turn = step.fen.split(' ')[1] === 'b' ? 'black' : 'white'
-  const orientation = step.flip ? (turn === 'white' ? 'black' : 'white') : turn
 
   const onMove: BoardProps['onMove'] = (move) => {
     if (step.kind !== 'move') return
@@ -145,7 +153,7 @@ function StepView({ step, onNext }: { step: Step; onNext: () => void }) {
     <>
       <Board
         fen={played?.fen ?? step.fen}
-        orientation={orientation}
+        orientation={orientationOf(step)}
         lastMove={played?.lastMove}
         arrows={arrows}
         locked={step.kind === 'show' || step.kind === 'choice' || solved}
@@ -169,6 +177,131 @@ function StepView({ step, onNext }: { step: Step; onNext: () => void }) {
             ))}
           {solved && (
             <button class="primary" onClick={onNext}>Next</button>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+type PlayoutStep = Extract<Step, { kind: 'playout' }>
+
+// A position is a FEN, plus ' =e8' right after the player promoted on e8, so a reload still knows.
+function parsePosition(position: string): { chess: Chess; fen: string; promoted?: Square } | null {
+  const fields = position.split(' ')
+  const fen = fields.slice(0, 6).join(' ')
+  const mark = fields.slice(6).join(' ')
+  if (mark && !/^=[a-h][18]$/.test(mark)) return null
+  try {
+    const chess = new Chess(fen)
+    const other = chess.turn() === 'w' ? 'b' : 'w'
+    // chess.js accepts a king that could be captured.
+    if (chess.isAttacked(chess.findPiece({ type: 'k', color: other })[0]!, chess.turn())) return null
+    return { chess, fen, promoted: (mark.slice(1) || undefined) as Square | undefined }
+  } catch {
+    return null
+  }
+}
+
+function canStillMate(chess: Chess, color: 'w' | 'b') {
+  const own = chess.board().flat().filter((p) => p !== null && p.color === color).map((p) => p!)
+  if (own.some((p) => 'prq'.includes(p.type))) return true
+  const bishops = own.filter((p) => p.type === 'b')
+  const shades = new Set(bishops.map((p) => chess.squareColor(p.square)))
+  return shades.size === 2 || (bishops.length > 0 && own.some((p) => p.type === 'n'))
+}
+
+/** 'win', why it failed, or undefined while the game goes on. */
+function judge({ chess, promoted }: { chess: Chess; promoted?: Square }, player: 'w' | 'b', goal: PlayoutStep['goal']) {
+  const mine = chess.turn() === player
+  if (chess.isCheckmate()) return mine ? 'Checkmate: your king is mated.' : 'win'
+  if (chess.isStalemate()) return 'Stalemate: no legal move, but not in check. That\'s a draw.'
+  // The new piece counts once it has survived the reply.
+  if (goal === 'promotion' && promoted && chess.get(promoted)?.color === player) return mine ? 'win' : undefined
+  if (goal === 'checkmate' && !canStillMate(chess, player)) return 'You no longer have enough pieces to checkmate.'
+  if (goal === 'promotion' && !chess.findPiece({ type: 'p', color: player }).length) return 'You have no pawns left to promote.'
+  if (chess.isDrawByFiftyMoves()) return '50 moves without a capture or a pawn move. That\'s a draw.'
+}
+
+function Playout(props: {
+  step: PlayoutStep
+  stored: string | undefined
+  onPosition: (position: string | undefined) => void
+  onNext: () => void
+}) {
+  const { step, stored, onPosition, onNext } = props
+  const [lastMove, setLastMove] = useState<[Square, Square]>()
+  const [hinted, setHinted] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  const player = step.fen.split(' ')[1] as 'w' | 'b'
+  const position = (stored !== undefined && parsePosition(stored)) || parsePosition(step.fen)!
+  const { chess, fen } = position
+  const result = judge(position, player, step.goal)
+  const thinking = !result && chess.turn() !== player
+
+  // A layout effect, so that leaving or restarting drops the pending reply before it can land.
+  useLayoutEffect(() => {
+    if (!thinking) return
+    let live = true
+    setFailed(false)
+    const pause = new Promise((resolve) => setTimeout(resolve, 400))
+    Promise.all([analyse(fen, { depth: 10, lines: 1 }), pause])
+      .then(([[best]]) => {
+        if (!live) return
+        const reply = new Chess(fen)
+        const { from, to } = reply.move(best!.uci)
+        setLastMove([from, to])
+        const mark = position.promoted && reply.get(position.promoted)?.color === player ? ` =${position.promoted}` : ''
+        onPosition(reply.fen() + mark)
+      })
+      .catch((error) => {
+        if (live && !(error instanceof Cancelled)) setFailed(true)
+      })
+    return () => void (live = false)
+  }, [fen, thinking, attempt])
+
+  const onMove: BoardProps['onMove'] = ({ from, to, promotion }) => {
+    const next = new Chess(fen)
+    next.move({ from, to, promotion })
+    setLastMove([from, to])
+    onPosition(next.fen() + (promotion ? ` =${to}` : ''))
+  }
+
+  const restart = () => {
+    setLastMove(undefined)
+    setFailed(false)
+    onPosition(undefined)
+  }
+
+  const feedback = result === 'win' ? `✓ Right. ${step.right}`
+    : result ? `✗ ${result}`
+    : failed ? '✗ The computer could not move.'
+    : ''
+
+  return (
+    <>
+      <Board
+        fen={fen}
+        orientation={orientationOf(step)}
+        lastMove={lastMove}
+        locked={thinking || Boolean(result)}
+        onMove={onMove}
+      />
+      <div class="lesson-body">
+        <p>{step.text}</p>
+        {hinted && !result && <p class="muted">Hint: {step.hint}</p>}
+        <p aria-live="polite" data-testid="feedback">{feedback}</p>
+        <div class="actions">
+          {result === 'win' ? (
+            <button class="primary" onClick={onNext}>Next</button>
+          ) : (
+            <>
+              {failed && thinking && <button class="primary" onClick={() => setAttempt(attempt + 1)}>Try again</button>}
+              {step.hint && !hinted && !result && <button onClick={() => setHinted(true)}>Hint</button>}
+              <button class={result ? 'primary' : undefined} onClick={restart}>Start again</button>
+            </>
           )}
         </div>
       </div>

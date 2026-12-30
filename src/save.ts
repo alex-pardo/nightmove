@@ -4,7 +4,7 @@ import { TOPICS, type Topic } from './puzzles/topics.ts'
 export type Answer = { id: string; topic: Topic; rating: number; correct: boolean }
 
 export type Activity =
-  | { kind: 'placement' }
+  | { kind: 'placement'; puzzle?: { id: string; topic: Topic; moveIndex: number } }
   | { kind: 'lesson'; id: string; step: number; fen?: string }
   | { kind: 'puzzle'; id: string; topic: Topic; moveIndex: number; hinted: boolean; missed: boolean }
   | { kind: 'game'; pgn: string; color: 'w' | 'b'; strength: number; takebacksLeft: number }
@@ -14,7 +14,8 @@ export interface Save {
   version: 1
   placement: { done: boolean; answers: Answer[]; estimate: number }
   topics: Partial<Record<Topic, { strength: number; recent: boolean[]; missesInRow: number }>>
-  levels: Record<number, { status: 'later' | 'current' | 'done' | 'skipped'; lessonsDone: string[]; gameReviewed: boolean }>
+  /** `recent`: the last 10 puzzles on the level's topics at its difficulty. */
+  levels: Record<number, { status: 'later' | 'current' | 'done' | 'skipped'; lessonsDone: string[]; recent: boolean[]; gameReviewed: boolean }>
   current: Activity | null
   solved: string[]
   comeBack: { id: string; topic: Topic; due: string; step: 0 | 1 | 2 }[]
@@ -65,8 +66,11 @@ const answer = (x: unknown): Answer => {
 function activity(x: unknown): Activity {
   const o = obj(x)
   switch (o.kind) {
-    case 'placement':
-      return { kind: 'placement' }
+    case 'placement': {
+      if (o.puzzle === undefined) return { kind: 'placement' }
+      const p = obj(o.puzzle)
+      return { kind: 'placement', puzzle: { id: str(p.id), topic: topic(p.topic), moveIndex: int(p.moveIndex) } }
+    }
     case 'lesson':
       return { kind: 'lesson', id: str(o.id), step: int(o.step), fen: o.fen === undefined ? undefined : str(o.fen) }
     case 'puzzle':
@@ -110,6 +114,7 @@ export function parseSave(text: string): Save | null {
       levels[int(Number(k), 1)] = {
         status: pick(l.status, ['later', 'current', 'done', 'skipped'] as const),
         lessonsDone: arr(l.lessonsDone, str),
+        recent: arr(l.recent, bool),
         gameReviewed: bool(l.gameReviewed),
       }
     }

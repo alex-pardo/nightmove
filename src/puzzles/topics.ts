@@ -24,3 +24,25 @@ export type Topic = keyof typeof TOPICS
 
 /** One row of public/puzzles/<topic>.json: id, FEN before the opponent's move, UCI moves separated by spaces (the first is the opponent's), difficulty. */
 export type PuzzleRow = [id: string, fen: string, moves: string, rating: number]
+
+/** Topic names as shown on screen. */
+export const TOPIC_LABELS: Record<Topic, string> = {
+  hangingPiece: 'unprotected piece',
+  mateIn1: 'mate in one',
+  backRankMate: 'back-rank mate',
+  fork: 'fork',
+  pin: 'pin',
+  skewer: 'skewer',
+  opening: 'opening',
+  discoveredAttack: 'discovered attack',
+  doubleCheck: 'double check',
+  capturingDefender: 'removing the defender',
+  trappedPiece: 'trapped piece',
+  mateIn2: 'mate in two',
+  kingsideAttack: 'kingside attack',
+  defensiveMove: 'defense',
+  pawnEndgame: 'pawn endgame',
+  rookEndgame: 'rook endgame',
+  promotion: 'promotion',
+  advancedPawn: 'passed pawn',
+}

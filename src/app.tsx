@@ -3,6 +3,7 @@ import { loadSave, storeSave, type Save } from './save.ts'
 import { Game } from './screens/Game.tsx'
 import { Home } from './screens/Home.tsx'
 import { Lesson } from './screens/Lesson.tsx'
+import { Placement } from './screens/Placement.tsx'
 import { Puzzle } from './screens/Puzzle.tsx'
 import { isInstalled, Welcome } from './screens/Welcome.tsx'
 
@@ -44,6 +45,7 @@ export function App() {
       )}
       {kind === 'game' ? <Game {...props} />
         : kind === 'puzzle' ? <Puzzle {...props} />
+        : kind === 'placement' ? <Placement {...props} />
         : kind === 'lesson' ? <Lesson {...props} />
         : <Home {...props} onOpen={() => setHome(false)} />}
     </>

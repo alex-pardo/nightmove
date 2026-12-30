@@ -34,8 +34,8 @@ function filled(): Save {
   s.placement = { done: true, answers: [{ id: 'abc12', topic: 'fork', rating: 900, correct: true }], estimate: 1010 }
   s.topics = { fork: { strength: 950, recent: [true, false], missesInRow: 0 } }
   s.levels = {
-    1: { status: 'done', lessonsDone: ['rules'], gameReviewed: true },
-    2: { status: 'current', lessonsDone: [], gameReviewed: false },
+    1: { status: 'done', lessonsDone: ['rules'], recent: [true, false], gameReviewed: true },
+    2: { status: 'current', lessonsDone: [], recent: [true, false], gameReviewed: false },
   }
   s.current = { kind: 'puzzle', id: 'abc12', topic: 'fork', moveIndex: 1, hinted: true, missed: false }
   s.solved = ['abc12']
@@ -64,6 +64,7 @@ describe('save', () => {
   it('round-trips every activity kind', () => {
     const activities: Activity[] = [
       { kind: 'placement' },
+      { kind: 'placement', puzzle: { id: 'abc12', topic: 'fork', moveIndex: 1 } },
       { kind: 'lesson', id: 'l1', step: 0 },
       { kind: 'lesson', id: 'l1', step: 2, fen: '8/8/8/8/8/8/8/K6k w - - 0 1' },
       { kind: 'game', pgn: '', color: 'w', strength: 10, takebacksLeft: 0 },
@@ -169,7 +170,7 @@ describe('save', () => {
 
   it('accepts more than 8 levels', () => {
     const s = filled()
-    s.levels[9] = { status: 'later', lessonsDone: [], gameReviewed: false }
+    s.levels[9] = { status: 'later', lessonsDone: [], recent: [true, false], gameReviewed: false }
     expect(parseSave(exportSave(s))).toEqual(s)
   })
 

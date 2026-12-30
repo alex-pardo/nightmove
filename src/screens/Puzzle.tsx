@@ -1,5 +1,225 @@
+import { Chess, type Square } from 'chess.js'
+import { useEffect, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app.tsx'
+import { Board, type BoardProps } from '../chess/Board.tsx'
+import { loadTopic } from '../puzzles/pick.ts'
+import { recordPuzzle, today } from '../puzzles/rating.ts'
+import { evaluatePuzzleMove, isOpponentTurn, isPuzzleFinished, positionAt } from '../puzzles/play.ts'
+import { TOPIC_LABELS, type PuzzleRow } from '../puzzles/topics.ts'
+import './puzzle.css'
 
-export function Puzzle({ onExit }: ScreenProps) {
-  return <main class="page"><button onClick={onExit}>Home</button></main>
+function endMessage(hinted: boolean, missed: boolean): string {
+  if (missed) return 'Finished. This one will come back later.'
+  if (hinted) return '✓ Solved with a hint'
+  return '✓ Solved'
+}
+
+type LoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | { status: 'missing' }
+  | { status: 'ready'; row: PuzzleRow }
+
+export function Puzzle({ save, update, onExit }: ScreenProps) {
+  const current = save.current?.kind === 'puzzle' ? save.current : null
+  const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+  const [wrong, setWrong] = useState(false)
+  const [hintFrom, setHintFrom] = useState<Square | null>(null)
+  const [altEnd, setAltEnd] = useState<{ fen: string; lastMove: [Square, Square] } | null>(null)
+
+  useEffect(() => {
+    if (!current) return
+    let cancelled = false
+    setLoadState({ status: 'loading' })
+    setWrong(false)
+    setHintFrom(null)
+    setAltEnd(null)
+
+    loadTopic(current.topic)
+      .then((rows) => {
+        if (cancelled) return
+        const row = rows.find((r) => r[0] === current.id)
+        if (!row) {
+          setLoadState({ status: 'missing' })
+          update((s) => {
+            if (s.current?.kind === 'puzzle' && s.current.id === current.id) s.current = null
+          })
+          onExit()
+          return
+        }
+        setLoadState({ status: 'ready', row })
+      })
+      .catch(() => {
+        if (!cancelled) setLoadState({ status: 'error' })
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [current?.id, current?.topic, attempt])
+
+  useEffect(() => {
+    setWrong(false)
+    setHintFrom(null)
+  }, [current?.id, current?.moveIndex])
+
+  useEffect(() => {
+    if (loadState.status !== 'ready' || !current) return
+    const moves = loadState.row[2].split(' ')
+    if (!isOpponentTurn(current.moveIndex, moves.length)) return
+
+    const delay = current.moveIndex === 0 ? 600 : 400
+    const puzzleId = current.id
+    const expectedIndex = current.moveIndex
+    const timer = window.setTimeout(() => {
+      update((s) => {
+        if (s.current?.kind !== 'puzzle') return
+        if (s.current.id !== puzzleId || s.current.moveIndex !== expectedIndex) return
+        s.current.moveIndex = expectedIndex + 1
+      })
+    }, delay)
+
+    return () => window.clearTimeout(timer)
+  }, [loadState, current?.id, current?.moveIndex])
+
+  if (!current) return null
+
+  if (loadState.status === 'loading' || loadState.status === 'missing') {
+    return (
+      <main class="puzzle">
+        <div class="puzzle-status">
+          <p role="status">Loading puzzle…</p>
+        </div>
+        <div class="puzzle-actions">
+          <button type="button" class="puzzle-home" onClick={onExit}>Home</button>
+        </div>
+      </main>
+    )
+  }
+
+  if (loadState.status === 'error') {
+    return (
+      <main class="puzzle">
+        <div class="puzzle-status">
+          <p role="alert">Could not load this puzzle.</p>
+        </div>
+        <div class="puzzle-actions">
+          <button type="button" class="primary" onClick={() => setAttempt((a) => a + 1)}>Try again</button>
+          <button type="button" class="puzzle-home" onClick={onExit}>Home</button>
+        </div>
+      </main>
+    )
+  }
+
+  const row = loadState.row
+  const startFen = row[1]
+  const moves = row[2].split(' ')
+  const playerColor: 'white' | 'black' = new Chess(startFen).turn() === 'w' ? 'black' : 'white'
+  const playerLabel = playerColor === 'white' ? 'White' : 'Black'
+  const finished = isPuzzleFinished(current.moveIndex, moves.length)
+  const opponentTurn = isOpponentTurn(current.moveIndex, moves.length)
+  const canPlay = !finished && !opponentTurn
+
+  const pos = positionAt(startFen, moves, current.moveIndex)
+  const displayFen = finished && altEnd ? altEnd.fen : pos.fen
+  const displayLastMove = finished && altEnd ? altEnd.lastMove : pos.lastMove
+
+  // Task 12: replace wrong-move feedback and add reply arrows here.
+  const arrows: BoardProps['arrows'] = hintFrom ? [{ from: hintFrom, color: 'yellow' }] : undefined
+
+  function applyMove(uci: string, viaShowMe: boolean) {
+    if (!current || !canPlay) return
+    const decision = evaluatePuzzleMove(displayFen, moves, current.moveIndex, uci)
+    if (decision.kind === 'wrong') {
+      setWrong(true)
+      update((s) => {
+        if (s.current?.kind === 'puzzle') s.current.missed = true
+      })
+      return
+    }
+
+    setWrong(false)
+    setHintFrom(null)
+    if (decision.kind === 'mate' && uci !== moves[current.moveIndex]) {
+      setAltEnd({ fen: decision.fen, lastMove: decision.lastMove })
+    }
+    update((s) => {
+      if (s.current?.kind !== 'puzzle') return
+      if (viaShowMe) s.current.missed = true
+      s.current.moveIndex = decision.nextMoveIndex
+    })
+  }
+
+  function handleHint() {
+    if (!current || !canPlay) return
+    const expected = moves[current.moveIndex]
+    if (!expected) return
+    setWrong(false)
+    setHintFrom(expected.slice(0, 2) as Square)
+    update((s) => {
+      if (s.current?.kind === 'puzzle') s.current.hinted = true
+    })
+  }
+
+  function handleShowMe() {
+    if (!current || !canPlay) return
+    const expected = moves[current.moveIndex]
+    if (!expected) return
+    applyMove(expected, true)
+  }
+
+  function handleDone() {
+    update((s) => {
+      if (s.current?.kind !== 'puzzle') return
+      const outcome = s.current.missed ? 'missed' : s.current.hinted ? 'hinted' : 'solved'
+      recordPuzzle(s, { id: row[0], topic: s.current.topic, rating: row[3] }, outcome, today())
+      s.current = null
+    })
+    onExit()
+  }
+
+  return (
+    <main class="puzzle">
+      <header class="puzzle-header">
+        <p class="puzzle-turn">{finished ? 'Puzzle complete' : `${playerLabel} to move`}</p>
+        <p class="puzzle-prompt muted">{finished ? '\u00a0' : 'Find the best move'}</p>
+      </header>
+
+      <Board
+        fen={displayFen}
+        orientation={playerColor}
+        locked={!canPlay}
+        lastMove={displayLastMove}
+        arrows={arrows}
+        onMove={(m) => applyMove(m.uci, false)}
+      />
+
+      {/* Reserved height prevents layout jumps when feedback or end summary appears. */}
+      <div class="puzzle-feedback" aria-live="polite">
+        {finished ? (
+          <>
+            <p class={current.missed ? 'puzzle-result' : 'puzzle-result puzzle-ok'}>
+              {endMessage(current.hinted, current.missed)}
+            </p>
+            <p class="puzzle-topic muted">Topic: {TOPIC_LABELS[current.topic]}</p>
+          </>
+        ) : wrong ? (
+          <p class="puzzle-wrong">✗ Not this one. Try again.</p>
+        ) : null}
+      </div>
+
+      <div class="puzzle-actions">
+        {finished ? (
+          <button type="button" class="primary puzzle-grow" onClick={handleDone}>Done</button>
+        ) : (
+          <>
+            <button type="button" class="puzzle-grow" disabled={!canPlay} onClick={handleHint}>Hint</button>
+            <button type="button" class="puzzle-grow" disabled={!canPlay} onClick={handleShowMe}>Show me</button>
+          </>
+        )}
+        <button type="button" class="puzzle-home" onClick={onExit}>Home</button>
+      </div>
+    </main>
+  )
 }

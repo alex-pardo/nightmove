@@ -168,7 +168,7 @@ interface Save {
   version: 1
   placement: { done: boolean; answers: Answer[]; estimate: number }
   topics: Record<Topic, { strength: number; recent: boolean[]; missesInRow: number }>
-  levels: Record<number, { status: 'later' | 'current' | 'done' | 'skipped'; lessonsDone: string[]; gameReviewed: boolean }>
+  levels: Record<number, { status: 'later' | 'current' | 'done' | 'skipped'; lessonsDone: string[]; recent: boolean[]; gameReviewed: boolean }>
   current: Activity | null          // the unfinished test, lesson, puzzle, game or review
   solved: string[]                  // puzzle ids
   comeBack: { id: string; topic: Topic; due: string; step: 0 | 1 | 2 }[]
