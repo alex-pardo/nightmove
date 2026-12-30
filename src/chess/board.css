@@ -3,6 +3,35 @@
   background: var(--bg, #121212);
 }
 
+.board-frame { position: relative; }
+
+.board-keys {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 10; /* above the pieces */
+  width: var(---cg-width, 100%); /* chessground rounds its size down; three dashes is its own spelling */
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
+}
+
+.board-keys [role='row'] {
+  display: flex;
+  height: 12.5%;
+}
+
+.board-keys [role='gridcell'] { width: 12.5%; }
+
+.board-keys [role='button'] {
+  height: 100%;
+  outline: none;
+}
+
+/* White and near-black together stand out on every square. */
+.board-keys [role='button']:focus-visible {
+  box-shadow: inset 0 0 0 3px #121212, inset 0 0 0 6px #fff;
+}
+
 .board-square {
   width: 100%;
   aspect-ratio: 1 / 1;

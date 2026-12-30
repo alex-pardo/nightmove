@@ -8,7 +8,7 @@ export interface Explanation {
   topic: Topic | null // null for the general text
 }
 
-const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const
+export const NAME = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' } as const
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 } as const
 
 function play(chess: Chess, uci: string): Move {

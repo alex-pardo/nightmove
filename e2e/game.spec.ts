@@ -187,3 +187,19 @@ test('playing as Black: opponent moves first and board is turned', async ({ page
   await expect(status).toHaveText('Your move')
   await expect(page.getByLabel('Move list')).toHaveText(/^1\. \S+ e6 2\. \S+$/)
 })
+
+test('shows the last move, captures and lead, and asking to resign moves no buttons', async ({ page }) => {
+  await openWith(page, (s) => {
+    s.current = { kind: 'game', pgn: '1. e4 d5 2. exd5 Nf6 *', color: 'w', strength: 2, takebacksLeft: 3 }
+  })
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await expect(page.getByText('The computer played knight to f6 (Nf6).')).toBeVisible()
+  await expect(page.getByText('Captured: pawn.')).toHaveCount(1)
+  await expect(page.getByText('+1', { exact: true })).toBeVisible()
+
+  const home = page.getByRole('button', { name: 'Home' })
+  const before = await home.boundingBox()
+  await page.getByRole('button', { name: 'Resign' }).click()
+  await expect(page.getByText('Resign this game?')).toBeVisible()
+  expect(await home.boundingBox()).toEqual(before)
+})

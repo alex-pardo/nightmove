@@ -1,9 +1,11 @@
 import { Chess, type Move, type Square } from 'chess.js'
+import { h } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app.tsx'
 import { Board } from '../chess/Board.tsx'
 import { BOT_DEPTH, pickMove } from '../chess/bot.ts'
 import { analyse, Cancelled, stopEngine } from '../chess/engine.ts'
+import { moveInWords, NAME } from '../chess/explain.ts'
 import { levels } from '../lessons/index.ts'
 import { finishGame } from '../next.ts'
 import './game.css'
@@ -90,12 +92,36 @@ function formatMoves(moves: Move[]): string {
   return parts.join(' ')
 }
 
+const POINTS = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+
+const pointsOf = (chess: Chess, color: 'w' | 'b') =>
+  chess.board().flat().reduce((sum, p) => sum + (p?.color === color ? POINTS[p.type] : 0), 0)
+
+/** The pieces `by` has captured, biggest first, and how many points ahead they are. */
+function Taken({ moves, by, lead }: { moves: Move[]; by: 'w' | 'b'; lead: number }) {
+  const types = moves.flatMap((m) => (m.color === by && m.captured ? [m.captured] : []))
+  types.sort((a, b) => POINTS[b] - POINTS[a])
+  if (types.length === 0 && lead <= 0) return null
+  return (
+    <span class="game-taken">
+      {types.length > 0 && (
+        <>
+          <span class="sr-only">Captured: {types.map((t) => NAME[t]).join(', ')}.</span>
+          <span class="cg-wrap" aria-hidden="true">
+            {types.map((t) => h('piece', { class: `${by === 'w' ? 'black' : 'white'} ${NAME[t]}` }))}
+          </span>
+        </>
+      )}
+      {lead > 0 && <span>+{lead}</span>}
+    </span>
+  )
+}
+
 export function Game({ save, update, onExit }: ScreenProps) {
   const current = save.current
   const [confirmResign, setConfirmResign] = useState(false)
   const [engineError, setEngineError] = useState<string | null>(null)
   const [retryCount, setRetryCount] = useState(0)
-  const movesRef = useRef<HTMLDivElement>(null)
   const doneRef = useRef(false)
 
   const game = current?.kind === 'game' ? current : null
@@ -108,12 +134,6 @@ export function Game({ save, update, onExit }: ScreenProps) {
   const strength = game?.strength ?? 0
 
   useEffect(() => () => stopEngine(), [])
-
-  useEffect(() => {
-    if (movesRef.current) {
-      movesRef.current.scrollLeft = movesRef.current.scrollWidth
-    }
-  }, [currentPgn])
 
   useEffect(() => {
     if (!isBotTurn || engineError) return
@@ -242,75 +262,71 @@ export function Game({ save, update, onExit }: ScreenProps) {
 
   const movesText = formatMoves(history)
 
+  const me = game.color
+  const them = me === 'w' ? 'b' : 'w'
+  const lead = pointsOf(chess, me) - pointsOf(chess, them)
+  const lastWords = last && moveInWords(last.before, last.from + last.to + (last.promotion ?? ''))
+  const lastText = last && lastWords
+    ? `${last.color === me ? 'You' : 'The computer'} ${lastWords.startsWith('castle') ? lastWords.replace('castle', 'castled') : `played ${lastWords}`}.`
+    : 'No moves yet.'
+
   return (
     <main class="game">
+      <div class="game-top">
+        <p>Computer <small>Strength {game.strength} of 10</small></p>
+        <Taken moves={history} by={them} lead={-lead} />
+      </div>
+
       <Board
         fen={fen}
-        orientation={game.color === 'w' ? 'white' : 'black'}
+        orientation={me === 'w' ? 'white' : 'black'}
         locked={!isPlayerTurn}
         lastMove={lastMove}
         onMove={handlePlayerMove}
       />
 
       <div class="game-panel">
-        <p class="game-status" role="status" aria-live="polite">
-          {statusText}
-        </p>
-
-        <div class="game-moves" ref={movesRef} aria-label="Move list">
-          {movesText || 'No moves yet'}
+        <div class="game-line">
+          <p class={ending ? 'game-status game-over' : 'game-status'} role="status" aria-live="polite">{statusText}</p>
+          <Taken moves={history} by={me} lead={lead} />
         </div>
+        {/* The question takes this line's place, so the buttons don't move under the thumb. */}
+        {!ending && <p class="game-last">{confirmResign ? 'Resign this game?' : lastText}</p>}
+        <div class="game-moves" role="group" tabIndex={0} aria-label="Move list">
+          <span>{movesText || 'No moves yet'}</span>
+        </div>
+      </div>
 
-        {engineError && !isOver && (
-          <div class="game-error" role="alert">
-            <p>{engineError}</p>
-            <button
-              type="button"
-              onClick={() => {
-                setEngineError(null)
-                setRetryCount((n) => n + 1)
-              }}
-            >
-              Try again
-            </button>
-          </div>
-        )}
+      {engineError && !isOver && (
+        <div class="game-error" role="alert">
+          <p>{engineError}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setEngineError(null)
+              setRetryCount((n) => n + 1)
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      )}
 
+      <div class="game-actions">
         {ending ? (
-          <div class="game-result">
-            <button type="button" class="primary" onClick={handleDone}>
-              Done
-            </button>
-          </div>
+          <button type="button" class="primary only" onClick={handleDone}>Done</button>
         ) : confirmResign ? (
-          <div class="game-confirm">
-            <p class="game-confirm-text">Resign this game?</p>
-            <div class="game-controls">
-              <button type="button" class="primary" onClick={handleResignConfirm}>
-                Yes, resign
-              </button>
-              <button type="button" onClick={() => setConfirmResign(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
+          <>
+            <button type="button" class="danger" onClick={handleResignConfirm}>Yes, resign</button>
+            <button type="button" onClick={() => setConfirmResign(false)}>Cancel</button>
+            <button type="button" onClick={onExit}>Home</button>
+          </>
         ) : (
-          <div class="game-controls">
-            <button type="button" disabled={!canTakeBack} onClick={handleTakeBack}>
-              Take back ({game.takebacksLeft})
-            </button>
-            <button type="button" onClick={() => setConfirmResign(true)}>
-              Resign
-            </button>
-          </div>
-        )}
-
-        {!ending && (
-          <div class="game-home-row">
-            <button type="button" class="game-home" onClick={onExit}>
-              Home
-            </button>
-          </div>
+          <>
+            <button type="button" disabled={!canTakeBack} onClick={handleTakeBack}>Take back ({game.takebacksLeft})</button>
+            <button type="button" onClick={() => setConfirmResign(true)}>Resign</button>
+            <button type="button" onClick={onExit}>Home</button>
+          </>
         )}
       </div>
     </main>

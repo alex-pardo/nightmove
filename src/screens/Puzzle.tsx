@@ -1,9 +1,9 @@
 import { Chess, type Square } from 'chess.js'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import type { ScreenProps } from '../app.tsx'
 import { Board, type BoardProps } from '../chess/Board.tsx'
 import { analyse } from '../chess/engine.ts'
-import { explain, type Explanation } from '../chess/explain.ts'
+import { explain, NAME, type Explanation } from '../chess/explain.ts'
 import { levels } from '../lessons/index.ts'
 import { finishPuzzle } from '../next.ts'
 import { loadTopic } from '../puzzles/pick.ts'
@@ -96,6 +96,15 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
     return () => window.clearTimeout(timer)
   }, [loadState, current?.id, current?.moveIndex])
 
+  // A pressed button can disappear or be switched off. Then the first one that works takes over the focus.
+  const actionsRef = useRef<HTMLDivElement>(null)
+  const actionsHadFocus = useRef(false)
+  useEffect(() => {
+    const active = document.activeElement as HTMLButtonElement | null
+    if (!actionsHadFocus.current || (active && active !== document.body && !active.disabled)) return
+    actionsRef.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+  }, [current?.moveIndex, wrong])
+
   if (!current) return null
 
   if (loadState.status === 'loading' || loadState.status === 'missing') {
@@ -139,6 +148,7 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
   const displayFen = shown.fen
   const displayLastMove = shown.lastMove
 
+  const hintPiece = hintFrom && new Chess(displayFen).get(hintFrom)
   const arrows: BoardProps['arrows'] = wrong ? wrong.arrows : hintFrom ? [{ from: hintFrom, color: 'yellow' }] : undefined
 
   async function showWrong(fen: string, uci: string) {
@@ -237,10 +247,17 @@ export function Puzzle({ save, update, onExit }: ScreenProps) {
           </>
         ) : wrong ? (
           <p class="puzzle-wrong">✗ Not this one. {wrong.text}</p>
+        ) : hintPiece ? (
+          <p class="puzzle-result">Look at your {NAME[hintPiece.type]} on {hintFrom}.</p>
         ) : null}
       </div>
 
-      <div class="puzzle-actions">
+      <div
+        class="puzzle-actions"
+        ref={actionsRef}
+        onFocusIn={() => void (actionsHadFocus.current = true)}
+        onFocusOut={(e) => e.relatedTarget && (actionsHadFocus.current = false)}
+      >
         {finished ? (
           <button type="button" class="primary puzzle-grow" onClick={handleDone}>Done</button>
         ) : wrong ? (

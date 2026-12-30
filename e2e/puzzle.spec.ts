@@ -166,6 +166,7 @@ test('hint circles the piece to move and counts as hinted', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Hint' }).click()
   await expect(board.locator('svg circle')).toHaveCount(1)
+  await expect(page.getByText('Look at your knight on g5.')).toBeVisible()
   await expect.poll(async () => (await readSave(page)).current).toMatchObject({ hinted: true })
 
   await tapSquare(page, 'g5')
@@ -253,4 +254,23 @@ test('a wrong move works without the engine', async ({ page }) => {
   await expect(page.getByText('✗ Not this one. There is a better move.')).toBeVisible()
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(board).toHaveAttribute('data-fen', fenAfter(MULTI, 1))
+})
+
+test('solve a puzzle with the keyboard only', async ({ page }) => {
+  await mockPuzzles(page)
+  await startPuzzle(page, MULTI[0], 'fork')
+  await expect(page.getByTestId('board')).toHaveAttribute('data-fen', fenAfter(MULTI, 1))
+  await expect(page.getByTestId('spoken')).toHaveText(/^Black .* Your move\.$/)
+
+  await page.getByRole('button', { name: 'Show me' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('board')).toHaveAttribute('data-fen', fenAfter(MULTI, 3))
+  await expect(page.locator('.puzzle-actions button:focus')).toHaveCount(1) // which one differs per browser
+
+  await page.locator('[data-square=f7]').focus()
+  await page.keyboard.press('Enter')
+  for (const key of ['ArrowUp', 'ArrowLeft', 'ArrowLeft', 'Enter']) await page.keyboard.press(key)
+  await expect(page.getByText('Finished. This one will come back later.')).toBeVisible()
+  // The board keeps the focus, so Done is a Tab away.
+  await expect(page.locator('[data-square=d8]')).toBeFocused()
 })

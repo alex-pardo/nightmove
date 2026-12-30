@@ -47,6 +47,15 @@ describe('loadTopic', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${import.meta.env.BASE_URL}puzzles/fork.json`)
   })
 
+  it('gives up on a stalled download and tries again next time', async () => {
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(AbortSignal.abort(new Error('too slow')))
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) =>
+      init?.signal?.aborted ? Promise.reject(init.signal.reason) : Promise.resolve(new Response('[]')))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(loadTopic('skewer')).rejects.toThrow('too slow')
+    expect(await loadTopic('skewer')).toEqual([])
+  })
+
   it('rejects a failed download, does not cache it, and tries again next time', async () => {
     const fetchMock = vi
       .fn()
