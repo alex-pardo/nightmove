@@ -84,7 +84,7 @@ test('resigning by keyboard keeps the focus in the game', async ({ page }) => {
     s.current = { kind: 'game', pgn: '1. e4 e5 *', color: 'w', strength: 1, takebacksLeft: 3 }
   })
   await press(page, 'Continue')
+  await press(page, 'New game')
   await press(page, 'Resign')
-  await press(page, 'Yes, resign')
   await expect(page.getByRole('heading', { level: 1, name: 'Game' })).toBeFocused()
 })

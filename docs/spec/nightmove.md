@@ -33,7 +33,7 @@ Each level has four parts:
 | **Path** | The 8 levels: done, skipped, current or later. Any lesson can be reopened. "Test out" on the current level. |
 | **Lesson** | Board, one or two sentences, one action. |
 | **Puzzle** | Board, who is to move, "Hint" and "Show me". |
-| **Game** | Board, move list on one line, "Take back" and "Resign". |
+| **Game** | Board, last move, move list, and a toolbar: "Home", "Undo", "Flip", "New game" (asks to resign first) and "Settings". |
 | **Review** | One mistake at a time: what happened, why, and "find a better move". |
 | **Settings** | Copy or restore a backup, start over (asks first), licenses and source link. |
 

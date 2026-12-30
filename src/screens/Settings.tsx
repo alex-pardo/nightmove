@@ -18,7 +18,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 type Panel = 'restore' | 'reset' | null
 
-export function Settings({ save, update, onExit }: ScreenProps) {
+export function Settings({ save, update, onExit, exitLabel = 'Home' }: ScreenProps & { exitLabel?: string }) {
   const [panel, setPanel] = useState<Panel>(null) // only one question open at a time
   const [text, setText] = useState('')
   const [pending, setPending] = useState<Save | null>(null) // a valid backup waiting for confirmation
@@ -154,10 +154,14 @@ export function Settings({ save, update, onExit }: ScreenProps) {
         <li>chess.js (BSD-2-Clause)</li>
         <li>Preact (MIT)</li>
         <li>Puzzles from the Lichess database (CC0)</li>
+        <li>
+          Inter typeface by The Inter Project Authors (SIL OFL 1.1).{' '}
+          <a href="https://openfontlicense.org" target="_blank" rel="noreferrer">License text</a>
+        </li>
         <li>Piece images “cburnett” by Colin M.L. Burnett (GPLv2+, part of chessground’s set)</li>
       </ul>
 
-      <button class="home-button" onClick={onExit}>Home</button>
+      <button class="home-button" onClick={onExit}>{exitLabel}</button>
     </main>
   )
 }

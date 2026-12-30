@@ -58,7 +58,7 @@ test('Continue starts a game', async ({ page }) => {
   await openWith(page, level1((s) => void (s.levels[1].gameReviewed = false)))
   await expect(page.getByText('A game against the computer')).toBeVisible()
   await go(page)
-  await expect(page.getByRole('button', { name: 'Resign' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible()
 })
 
 test('Continue opens the next lesson', async ({ page }) => {

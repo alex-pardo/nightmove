@@ -56,7 +56,7 @@ test('take back undoes the move and opponent reply, stopping at 0', async ({ pag
   })
   await page.getByRole('button', { name: 'Continue' }).click()
   const status = page.getByRole('status')
-  const takeBack2 = page.getByRole('button', { name: 'Take back (2)' })
+  const takeBack2 = page.getByRole('button', { name: 'Undo (2)' })
   await expect(takeBack2).toBeDisabled()
 
   await tapSquare(page, 'e2')
@@ -65,21 +65,21 @@ test('take back undoes the move and opponent reply, stopping at 0', async ({ pag
   await expect(takeBack2).toBeEnabled()
 
   await takeBack2.click()
-  await expect(page.getByRole('button', { name: 'Take back (1)' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Undo (1)' })).toBeDisabled()
   await expect(page.getByLabel('Move list')).toHaveText('No moves yet')
   await expect(page.getByTestId('board')).toHaveAttribute('data-fen', /^rnbqkbnr\/pppppppp\/8\/8\/8\/8\/PPPPPPPP\/RNBQKBNR w/)
 
   await tapSquare(page, 'd2')
   await tapSquare(page, 'd4')
   await expect(status).toHaveText('Thinking…')
-  await page.getByRole('button', { name: 'Take back (1)' }).click()
-  await expect(page.getByRole('button', { name: 'Take back (0)' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Undo (1)' }).click()
+  await expect(page.getByRole('button', { name: 'Undo (0)' })).toBeDisabled()
 
   await tapSquare(page, 'c2')
   await tapSquare(page, 'c4')
   await expect(status).toHaveText('Your move')
   await expect(page.getByLabel('Move list')).toHaveText(/^1\. c4 \S+$/)
-  await expect(page.getByRole('button', { name: 'Take back (0)' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Undo (0)' })).toBeDisabled()
 })
 
 test('resign, then Done: strength, color and games saved and counted once', async ({ page }) => {
@@ -96,9 +96,9 @@ test('resign, then Done: strength, color and games saved and counted once', asyn
   await tapSquare(page, 'e4')
   await expect(status).toHaveText('Your move')
 
-  await page.getByRole('button', { name: 'Resign' }).click()
+  await page.getByRole('button', { name: 'New game' }).click()
   await expect(page.getByText('Resign this game?')).toBeVisible()
-  await page.getByRole('button', { name: 'Yes, resign' }).click()
+  await page.getByRole('button', { name: 'Resign', exact: true }).click()
   await expect(status).toHaveText('You resigned.')
 
   await page.reload()
@@ -188,18 +188,75 @@ test('playing as Black: opponent moves first and board is turned', async ({ page
   await expect(page.getByLabel('Move list')).toHaveText(/^1\. \S+ e6 2\. \S+$/)
 })
 
-test('shows the last move, captures and lead, and asking to resign moves no buttons', async ({ page }) => {
+test('shows the last move, captures and lead, and a double tap on New game resigns nothing', async ({ page }) => {
   await openWith(page, (s) => {
     s.current = { kind: 'game', pgn: '1. e4 d5 2. exd5 Nf6 *', color: 'w', strength: 2, takebacksLeft: 3 }
   })
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByText('The computer played knight to f6 (Nf6).')).toBeVisible()
+  await expect(page.getByText('The computer played knight to f6')).toBeVisible()
   await expect(page.getByText('Captured: pawn.')).toHaveCount(1)
   await expect(page.getByText('+1', { exact: true })).toBeVisible()
 
-  const home = page.getByRole('button', { name: 'Home' })
-  const before = await home.boundingBox()
-  await page.getByRole('button', { name: 'Resign' }).click()
+  const box = (await page.getByRole('button', { name: 'New game' }).boundingBox())!
+  const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await tap()
   await expect(page.getByText('Resign this game?')).toBeVisible()
-  expect(await home.boundingBox()).toEqual(before)
+  await tap()
+  await expect(page.getByText('Resign this game?')).toBeHidden()
+  await expect(page.getByRole('status')).toHaveText('Your move')
 })
+
+test('New game in the middle of a game counts it as lost and starts the next one', async ({ page }) => {
+  await openWith(page, (s) => {
+    gameNext(s)
+    s.bot = { strength: 2, nextColor: 'w' }
+    s.current = { kind: 'game', pgn: '1. e4 e5 *', color: 'w', strength: 2, takebacksLeft: 1 }
+  })
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'New game' }).click()
+  await page.getByRole('button', { name: 'Resign and start new' }).click()
+  await expect(page.getByRole('button', { name: 'Undo (3)' })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Your move') // the computer opens as White
+  const save = await readSave(page)
+  expect(save.games).toHaveLength(1)
+  expect(save.games[0]).toMatchObject({ result: 'loss', strength: 2 })
+  expect(save.current).toMatchObject({ kind: 'game', color: 'b', strength: 1.5, takebacksLeft: 3 })
+})
+
+test('Flip turns the board but not whose pieces are whose, and Settings leads back to the game', async ({ page }) => {
+  await openWith(page, (s) => {
+    s.current = { kind: 'game', pgn: '1. e4 e5 *', color: 'w', strength: 2, takebacksLeft: 3 }
+  })
+  await page.getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'Flip' }).click()
+  await expect(page.locator('.cg-wrap.orientation-black')).toBeVisible()
+  await expect(page.locator('[data-square=e4]')).toHaveAttribute('aria-label', /your pawn/)
+  await tapSquare(page, 'g1', 'black')
+  await tapSquare(page, 'f3', 'black')
+  await expect(page.getByLabel('Move list')).toContainText('Nf3')
+
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Back to the game' }).click()
+  await expect(page.getByLabel('Move list')).toContainText('Nf3')
+})
+
+for (const [width, height] of [[320, 568], [375, 667], [390, 844], [568, 320], [844, 390], [768, 1024], [1440, 900]]) {
+  test(`everything fits on a ${width}x${height} screen`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openWith(page, (s) => {
+      s.current = { kind: 'game', pgn: '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. Nxe5 Qd4 6. Nf3 Qxe4+ 7. Qe2 Qxe2+ 8. Kxe2 Bg4 9. d3 O-O-O 10. Be3 Nf6 11. Nbd2 Re8 12. h3 Bh5 *', color: 'w', strength: 1.5, takebacksLeft: 3 }
+    })
+    await page.getByRole('button', { name: 'Continue' }).click()
+    await expect(page.getByLabel('Move list').getByText('Bh5')).toBeInViewport({ ratio: 1 })
+    for (const part of [page.locator('cg-board'), page.locator('.game-top'), page.locator('.game-line'), page.locator('.game-actions')]) {
+      await expect(part).toBeInViewport({ ratio: 1 })
+    }
+    const size = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])
+    expect(size).toEqual([width, height])
+    for (const button of await page.locator('.game-actions button').all()) {
+      const box = (await button.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(48)
+      expect(await button.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    }
+  })
+}

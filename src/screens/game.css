@@ -1,187 +1,280 @@
-/* A wooden board by lamplight: walnut and maple squares, a grained rail and a brass line. */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/inter-latin.woff2") format("woff2");
+}
+
+body:has(.game) { background: #121417; }
+
 .game {
+  --bg: #121417;
+  --surface: #1b1f24;
+  --line: #2e353d;
+  --text: #e9edf0;
+  --soft: #a3adb6;
+  --light: #eeeed2;
+  --dark: #76906a;
+  --accent: #a9c79b;
+  --top: 48px;
+  --status: 60px;
+  --moves: 48px;
+  --bar: 64px;
+  --safe-y: calc(env(safe-area-inset-top) + env(safe-area-inset-bottom));
+  /* The largest board that leaves room for the bars. A multiple of 8 keeps the squares whole pixels. */
+  --board: round(down, min(100vw, 640px, 100dvh - var(--safe-y) - var(--top) - var(--status) - var(--moves) - var(--bar)), 8px);
   display: flex;
   flex-direction: column;
-  --soft: #c9b08f;
-  --brass: #dba646;
-  --rail: 7px;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.007 .19' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .05 0 0 0 0 .02 1.9 0 0 0 -.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-  background: radial-gradient(130% 55% at 50% 0, #2e1d11, #17100a 75%);
-  color: #f3e6d3;
-  font-family: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  max-width: 640px;
+  height: 100dvh;
+  min-height: 0;
+  padding: env(safe-area-inset-top) 0 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
 }
+.game p { margin: 0; }
+.game :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.game h1:focus { outline: 0; }
+
 .game .game-top {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 8px 16px;
-}
-.game .game-top p {
-  margin: 0;
-  flex: 1;
-  line-height: 1.2;
-  font-size: 18px;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--top);
+  padding: 0 12px;
+  font-size: 16px;
   font-weight: 600;
+  white-space: nowrap;
 }
 .game .game-top small {
-  display: block;
-  font-size: 14px;
-  font-weight: 400;
+  margin-left: 6px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
   color: var(--soft);
+  font-size: 12px;
 }
 
 .game .board-root {
   position: relative;
-  width: calc(round(down, 100% - 2 * var(--rail), 8px) + 2 * var(--rail));
+  flex: none;
+  width: var(--board);
   margin: 0 auto;
-  padding: var(--rail);
-  border-radius: 5px;
-  background: linear-gradient(#6a4124, #4a2b16);
-  box-shadow: 0 12px 22px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 222, 176, .3), inset 0 -2px 3px rgba(0, 0, 0, .45);
-}
-.game .board-root::before, .game cg-board::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: var(--grain);
-  opacity: .7;
-}
-.game .board-frame {
-  outline: 1px solid rgba(219, 166, 70, .75);
-}
-.game .board-promo {
-  position: relative;
   background: none;
 }
+/* Hidden text at the bottom edge would add a pixel of scrolling. */
+.game .board-root > .sr-only { top: 0; }
 .game .board-square cg-board {
-  background: conic-gradient(#6b4426 25%, #b18e62 0 50%, #6b4426 0 75%, #b18e62 0) 0 0 / 25% 25%;
+  background: conic-gradient(var(--dark) 25%, var(--light) 0 50%, var(--dark) 0 75%, var(--light) 0) 0 0 / 25% 25%;
 }
-.game .board-square cg-board square.last-move {
-  background: rgba(224, 168, 60, .22);
-  box-shadow: inset 0 0 0 2px #e6b252;
+.game .board-square cg-board square.last-move { background: rgba(236, 200, 84, .5); }
+.game .board-square cg-board square.selected { background: rgba(236, 200, 84, .7); }
+.game .board-square cg-board square.move-dest { background: radial-gradient(rgba(14, 15, 17, .42) 19%, transparent 20%); }
+.game .board-square cg-board square.oc.move-dest { background: radial-gradient(transparent 0 79%, rgba(14, 15, 17, .42) 80%); }
+/* Dark ink reads on both square colors. The first part only outranks board.css. */
+.game .board-root .board-square coords:is(coords, .black) coord:nth-child(n) { color: #121417 !important; }
+/* Over the lines below, so choosing a piece never moves the board. */
+.game .board-promo {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: 20;
+  width: min(100vw, 640px);
+  padding: 6px 8px;
+  translate: -50%;
+  background: var(--bg);
 }
-.game .board-square cg-board square.selected {
-  background: rgba(224, 168, 60, .45);
-}
+.game .board-promo button { box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; }
 
-.game .game-panel {
-  padding: 18px 16px 0;
-}
 .game .game-line {
-  display: flex;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-content: center;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  min-height: 32px;
+  gap: 2px 8px;
+  height: var(--status);
+  padding: 0 12px;
 }
 .game .game-status {
-  flex: 1 1 128px;
-  margin: 0;
-  font-size: 26px;
-  line-height: 1.15;
-  font-weight: 600;
-  text-wrap: balance;
-}
-.game .game-over {
-  flex-basis: 100%;
-  font-size: 20px; /* some endings are long, and Done has to stay on screen */
-}
-.game .game-last {
-  margin: 2px 0 0;
   font-size: 16px;
-  color: var(--soft);
+  font-weight: 600;
+  line-height: 1.3;
 }
-.game .game-moves {
+.game .game-mine::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin: 0 7px 1px 0;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.game .game-over { grid-column: 1 / -1; text-wrap: balance; }
+.game .game-last {
   display: flex;
-  flex-direction: row-reverse;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-top: 10px;
-  padding: 9px 0;
-  border-block: 1px solid rgba(201, 176, 143, .28);
-  font-size: 15px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--soft);
+  font-size: 14px;
 }
-.game .game-moves span {
-  margin-right: auto;
+.game .game-last span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game .game-last b {
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--line);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
 }
+.game .game-line:has([role="alert"]) .game-status { display: none; }
+.game .game-line:has([role="alert"]) .game-taken { display: none; }
+.game .game-last[role="alert"] { justify-content: space-between; color: var(--text); }
+.game .game-last button { flex: none; padding: 0 14px; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line); }
 
 .game .game-taken {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 600;
 }
 .game .game-taken .cg-wrap {
   display: flex;
-  padding: 3px 13px 3px 4px;
+  padding: 2px 12px 2px 3px;
   border-radius: 5px;
-  background: #9a7850;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .45);
+  background: var(--dark);
 }
 .game .game-taken piece {
   position: static;
-  width: 20px;
-  height: 20px;
-  margin-right: -10px;
+  width: 18px;
+  height: 18px;
+  margin-right: -9px;
   background-size: cover;
 }
 
-.game .game-error {
-  margin: 10px 16px 0;
-  font-size: 16px;
+/* With little height to spare: one row of pills that scrolls sideways. */
+.game .game-moves {
+  container-type: size;
+  flex: 1 0 var(--moves);
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: none;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
 }
-.game .game-error p {
-  margin: 0 0 8px;
+.game .game-moves > p { padding: 13px 12px; color: var(--soft); }
+.game .game-moves ol {
+  display: flex;
+  gap: 6px;
+  width: max-content;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
 }
-.game .game-actions {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr 1fr;
-  gap: 8px;
-  margin-top: auto;
-  padding: 14px 16px 0;
-}
-.game .game-actions .only {
-  grid-column: 1 / -1;
-}
-.game .game-actions button, .game .game-error button {
-  padding: 0 6px;
+.game .game-moves li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px 0 8px;
   border-radius: 7px;
-  font-size: 16px;
-  color: #f3e6d3;
-  background: linear-gradient(#4d311d, #3a2415);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 222, 176, .16);
+  background: var(--surface);
+  line-height: 30px;
 }
-.game .game-actions button:active {
-  background: #2f1c10;
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .5);
+.game .game-moves li span { color: var(--soft); }
+.game .game-moves b { padding: 0 5px; border-radius: 5px; font-weight: 500; line-height: 24px; }
+.game .game-moves b.now { background: var(--accent); color: #121417; font-weight: 600; }
+
+.game .game-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+  background: var(--surface);
 }
-.game .game-actions button.primary {
-  background: linear-gradient(#e6b252, #cf9634);
-  color: #1c120b;
+.game .game-actions button {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 51px;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
 }
-.game .game-actions button.danger {
-  background: #6d2415;
-  color: #ffe3d8;
+.game .game-actions svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.game .game-actions button:disabled {
-  opacity: .5;
+.game .game-actions .wide { flex-grow: 1.4; padding: 0 6px; background: var(--line); font-size: 14px; font-weight: 600; }
+.game .game-actions .wide + .wide:not(:last-child) { flex-grow: .9; }
+.game .game-actions .primary { background: var(--accent); color: #121417; }
+.game .game-actions .danger { background: #8e2f27; color: #fff; }
+.game button:active { filter: brightness(1.25); }
+.game button:disabled { color: #6c7680; }
+@media (hover: hover) {
+  .game .game-actions button:not(.wide, :disabled):hover { background: var(--line); }
+}
+
+/* Room for three rows or more: two columns that fill the space left over. */
+@container (min-height: 96px) {
+  .game .game-moves ol { display: block; width: auto; padding: 4px 0; }
+  .game .game-moves li {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr;
+    gap: 0;
+    padding: 0 12px;
+    border-radius: 0;
+    background: none;
+  }
+  .game .game-moves li:nth-child(even) { background: rgba(255, 255, 255, .03); }
+  .game .game-moves b { justify-self: start; }
+}
+
+/* Wide screens and phones on their side: the board on the left, the rest in a panel. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .game {
+    --panel: clamp(236px, 34vw, 360px);
+    --edge: clamp(0px, (100dvh - 480px) / 8, 32px);
+    --side: calc(env(safe-area-inset-left) + env(safe-area-inset-right));
+    --board: round(down, min(100dvh - var(--safe-y) - 2 * var(--edge), 100vw - var(--side) - var(--panel) - 2 * var(--edge), 960px), 8px);
+    display: grid;
+    grid-template: "board top" var(--top) "board moves" minmax(0, 1fr) "board line" var(--status) "board bar" auto / var(--board) var(--panel);
+    align-content: center;
+    justify-content: center;
+    grid-template-rows: var(--top) calc(var(--board) - var(--top) - var(--status) - var(--bar)) var(--status) var(--bar);
+    max-width: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .game .board-root { grid-area: board; }
+  .game .game-top { grid-area: top; background: var(--surface); }
+  .game .game-moves { grid-area: moves; background: var(--surface); }
+  .game .game-line { grid-area: line; border-top: 1px solid var(--line); background: var(--surface); }
+  .game .game-actions { grid-area: bar; padding: 6px; }
+  .game .board-promo { top: auto; bottom: 0; left: 0; width: 100%; translate: none; }
 }
 
 /* The smallest phones: keep the status and a full row of captures on one line. */
 @media (max-width: 340px) {
-  .game .game-status:not(.game-over) {
-    flex-basis: 100px;
-    font-size: 22px;
-  }
-  .game .game-taken piece {
-    width: 16px;
-    height: 16px;
-    margin-right: -9px;
-  }
+  .game .game-taken piece { width: 15px; height: 15px; margin-right: -9px; }
 }

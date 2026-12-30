@@ -20,7 +20,7 @@ export interface ScreenProps {
   onExit: () => void
 }
 
-type View = 'home' | 'path' | 'settings' | 'activity'
+type View = 'home' | 'path' | 'settings' | 'activity' | 'game-settings'
 
 const loaded = loadSave()
 
@@ -52,13 +52,14 @@ export function App() {
       {loaded.damaged && view === 'home' && (
         <p class="warning" role="alert">Your saved progress couldn’t be read. A copy was kept.</p>
       )}
-      {kind === 'game' ? <Game {...props} />
+      {kind === 'game' ? <Game {...props} onSettings={() => setView('game-settings')} />
         : kind === 'puzzle' ? <Puzzle {...props} />
         : kind === 'placement' ? <Placement {...props} />
         : kind === 'lesson' ? <Lesson {...props} />
         : kind === 'testout' ? <TestOut {...props} />
         : view === 'path' ? <Path {...props} onOpen={open} />
         : view === 'settings' ? <Settings {...props} />
+        : view === 'game-settings' ? <Settings {...props} onExit={open} exitLabel="Back to the game" />
         : <Home {...props} onOpen={open} onView={setView} />}
     </>
   )

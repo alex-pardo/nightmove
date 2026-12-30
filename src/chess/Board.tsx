@@ -15,6 +15,8 @@ import './board.css'
 export interface BoardProps {
   fen: string
   orientation?: 'white' | 'black'
+  /** Whose pieces are "yours" when read aloud. Defaults to the side at the bottom. */
+  player?: 'white' | 'black'
   locked?: boolean
   lastMove?: [Square, Square]
   arrows?: { from: Square; to?: Square; color?: 'green' | 'red' | 'blue' | 'yellow' }[]
@@ -103,7 +105,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export function Board(props: BoardProps) {
-  const { fen, orientation = 'white', locked = false, lastMove, arrows, onTap } = props
+  const { fen, orientation = 'white', player = orientation, locked = false, lastMove, arrows, onTap } = props
   const boardElRef = useRef<HTMLDivElement>(null)
   const cgRef = useRef<Api | null>(null)
   const propsRef = useRef(props)
@@ -287,7 +289,7 @@ export function Board(props: BoardProps) {
     const change = describeChange(spokenFenRef.current, fen)
     spokenFenRef.current = fen
     if (!change) return
-    const theirs = change.by !== orientation[0]
+    const theirs = change.by !== player[0]
     say(change.text + (theirs && !locked ? ' Your move.' : ''))
   }, [fen])
 
@@ -382,7 +384,7 @@ export function Board(props: BoardProps) {
   function squareLabel(square: Square): string {
     const piece = chess?.get(square)
     // Tap lessons ask for "every black piece", so there the color says more than "your".
-    const owner = piece && (onTap ? COLOR[piece.color].toLowerCase() : piece.color === orientation[0] ? 'your' : 'their')
+    const owner = piece && (onTap ? COLOR[piece.color].toLowerCase() : piece.color === player[0] ? 'your' : 'their')
     return [
       square,
       piece ? `${owner} ${NAME[piece.type]}` : 'empty',

@@ -108,6 +108,10 @@ function resumeReason(current: Activity, levels: readonly Level[]): string {
   }
 }
 
+export const newGame = (save: Save): Extract<Activity, { kind: 'game' }> => ({
+  kind: 'game', pgn: '', color: save.bot.nextColor, strength: save.bot.strength, takebacksLeft: 3,
+})
+
 /** The rules of spec section 6, first match wins. Changes nothing. */
 export function whatsNext(save: Save, levels: readonly Level[], day: string): Next {
   if (save.current) return { kind: 'resume', reason: resumeReason(save.current, levels) }
@@ -130,7 +134,7 @@ export function whatsNext(save: Save, levels: readonly Level[], day: string): Ne
   const level = currentLevel(s, levels)
   const game: Next = {
     kind: 'start',
-    activity: { kind: 'game', pgn: '', color: s.bot.nextColor, strength: s.bot.strength, takebacksLeft: 3 },
+    activity: newGame(s),
     reason: 'A game against the computer',
   }
   if (!level) {
