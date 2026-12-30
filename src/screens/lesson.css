@@ -1,0 +1,11 @@
+.lesson { display: flex; flex-direction: column; }
+.lesson-top { display: flex; align-items: center; gap: 12px; padding: 0 12px; }
+.lesson-top button { padding: 0 12px; }
+.lesson-top div { flex: 1; text-align: right; font-size: 14px; }
+.lesson-top progress { display: block; width: 100%; height: 4px; accent-color: var(--accent); }
+.lesson-body { display: flex; flex-direction: column; flex: 1; padding: 0 16px; }
+.lesson-body p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.lesson-body .actions { padding-top: 12px; }
+.lesson-body .actions button { padding-top: 6px; padding-bottom: 6px; }
+/* A tap marks squares with circles only, never with a selection. */
+.lesson cg-board square.selected { background: none; }
