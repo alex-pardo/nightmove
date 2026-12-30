@@ -25,3 +25,8 @@ button {
   touch-action: manipulation;
 }
 button.primary { background: var(--accent); color: #121212; font-weight: 600; }
+.page { display: flex; flex-direction: column; padding-left: 20px; padding-right: 20px; }
+.page li { margin: 10px 0; }
+.muted { color: var(--muted); }
+.actions { display: grid; gap: 10px; margin-top: auto; }
+.warning { margin: 0; padding: 12px 20px; background: #4a1d12; }
