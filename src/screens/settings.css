@@ -1,0 +1,20 @@
+.settings { gap: 10px; padding-top: 12px; overflow-wrap: anywhere; }
+.settings h2 { margin: 18px 0 0; font-size: 20px; }
+.settings h1 { margin: 0 0 4px; }
+.settings p { margin: 4px 0; }
+.settings a { color: var(--accent); }
+.settings .stack { display: grid; gap: 10px; }
+.settings textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 10px;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 16px/1.4 ui-monospace, monospace; /* 16px or iOS zooms in */
+}
+.settings .message { min-height: 1.45em; color: var(--text); }
+.settings .danger { background: #4a1d12; color: #f4d0c2; }
+.settings .licenses { margin: 0; padding-left: 20px; }
+.settings .home-button { margin-top: auto; }
