@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { levels } from './lessons/index.ts'
 import type { Lesson, Level } from './lessons/types.ts'
-import { advance, choosePuzzle, currentLevel, finishGame, finishPuzzle, lessonToRepeat, puzzleDifficulty, whatsNext } from './next.ts'
+import { advance, choosePuzzle, currentLevel, finishGame, finishPuzzle, finishTestOut, lessonToRepeat, puzzleDifficulty, whatsNext } from './next.ts'
 import type { PuzzleRow, Topic } from './puzzles/topics.ts'
 import { newSave, parseSave, type Save } from './save.ts'
 
@@ -155,5 +155,44 @@ describe('puzzles', () => {
     expect(lessonToRepeat(s, two)).toBeUndefined()
     s.topics.mateIn1!.missesInRow = 3
     expect(lessonToRepeat(s, two)?.id).toBe('b')
+  })
+})
+
+describe('finishTestOut', () => {
+  const three: Level[] = [...two, { id: 3, title: 'Three', topics: ['skewer'], difficulty: [750, 1000], lessons: [] }]
+
+  it('marks the current level skipped, makes the next open one current, and clears current', () => {
+    const s = placed((s) => {
+      s.levels[2] = { status: 'skipped', lessonsDone: [], recent: [], gameReviewed: false }
+      s.current = { kind: 'testout', level: 1, results: [true, true, true, true, false] }
+    })
+    finishTestOut(s, three)
+    expect(s.levels[1].status).toBe('skipped')
+    expect(s.levels[2].status).toBe('skipped')
+    expect(s.levels[3].status).toBe('current')
+    expect(s.current).toBeNull()
+  })
+
+  it('creates an entry when missing and handles the last level', () => {
+    const s = newSave()
+    s.placement.done = true
+    s.levels[1] = { status: 'done', lessonsDone: [], recent: [], gameReviewed: true }
+    s.current = { kind: 'testout', level: 2, results: [true, true, true, true, true] }
+    finishTestOut(s, two)
+    expect(s.levels[2].status).toBe('skipped')
+    expect(currentLevel(s, two)).toBeUndefined()
+    expect(s.current).toBeNull()
+  })
+
+  it('leaves levels unchanged if the tested level is no longer current', () => {
+    const s = placed((s) => {
+      s.levels[1] = { status: 'done', lessonsDone: [], recent: [], gameReviewed: true }
+      s.levels[2] = { status: 'current', lessonsDone: [], recent: [], gameReviewed: false }
+      s.current = { kind: 'testout', level: 1, results: [true, true, true, true, true] }
+    })
+    finishTestOut(s, two)
+    expect(s.levels[1].status).toBe('done')
+    expect(s.levels[2].status).toBe('current')
+    expect(s.current).toBeNull()
   })
 })

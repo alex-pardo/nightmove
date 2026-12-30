@@ -73,6 +73,20 @@ export function finishGame(save: Save, levels: readonly Level[]): void {
   advance(save, levels)
 }
 
+/** Marks the tested level skipped, makes the next open level current, and clears save.current. */
+export function finishTestOut(save: Save, levels: readonly Level[]): void {
+  if (save.current?.kind === 'testout') {
+    const level = currentLevel(save, levels)
+    if (level?.id === save.current.level) {
+      ;(save.levels[level.id] ??= newEntry()).status = 'skipped'
+      const next = levels.slice(levels.indexOf(level) + 1).find((l) => !closed(save, l))
+      if (next) (save.levels[next.id] ??= newEntry()).status = 'current'
+    }
+  }
+  save.current = null
+  advance(save, levels)
+}
+
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 function resumeReason(current: Activity, levels: readonly Level[]): string {
