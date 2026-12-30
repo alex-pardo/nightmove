@@ -39,5 +39,20 @@ export const sample: Lesson = {
         { text: 'Which move looks nice?', why: 'A nice-looking move can still lose a piece.' },
       ],
     },
+    {
+      kind: 'playout',
+      goal: 'checkmate',
+      fen: '7k/8/8/8/8/8/R7/1R4K1 w - - 0 1',
+      text: 'Checkmate with your two rooks.',
+      right: 'The rooks took away one rank each.',
+      hint: 'One rook holds the seventh rank. The other gives check.',
+    },
+    {
+      kind: 'playout',
+      goal: 'promotion',
+      fen: '8/4P3/8/8/8/1k6/8/4K3 w - - 0 1',
+      text: 'Turn your pawn into a queen.',
+      right: 'The new queen is safe.',
+    },
   ],
 }

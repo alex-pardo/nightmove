@@ -68,7 +68,7 @@ test('all step types, a wrong answer in each, resume, and done once', async ({ p
   await page.getByRole('button', { name: 'Done' }).click()
   const save = await readSave(page)
   expect(save.current).toBeNull()
-  expect(save.levels[1]).toEqual({ status: 'current', lessonsDone: ['sample'], gameReviewed: false })
+  expect(save.levels[1]).toEqual({ status: 'current', lessonsDone: ['sample'], recent: [], gameReviewed: false })
 })
 
 test('finishing again does not add the lesson twice', async ({ page }) => {
@@ -78,7 +78,7 @@ test('finishing again does not add the lesson twice', async ({ page }) => {
   })
   await page.getByRole('button', { name: 'Continue' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
-  expect((await readSave(page)).levels[1]).toEqual({ status: 'done', lessonsDone: ['sample'], gameReviewed: true })
+  expect((await readSave(page)).levels[1]).toEqual({ status: 'done', lessonsDone: ['sample'], recent: [], gameReviewed: true })
 })
 
 test('Home keeps the place', async ({ page }) => {

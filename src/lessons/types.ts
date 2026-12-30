@@ -27,7 +27,6 @@ export type Arrow = `${Square}${'' | Square}${'' | ` ${Color}`}`
 /** SAN moves ('Nf3', 'exd5', 'O-O', 'e8=Q'). A trailing + or # is optional. */
 type San = string
 
-// A later `playout` step is one more member of this union.
 export type Step = {
   fen: string
   text: string
@@ -46,4 +45,6 @@ export type Step = {
     }
   | { kind: 'tap'; squares: Square[]; right: string; wrong?: Partial<Record<Square, string>>; otherwise: string }
   | { kind: 'choice'; options: { text: string; right?: true; why: string; arrows?: Arrow[] }[] }
+  /** Win from here against Stockfish. The player is the side to move in `fen`. */
+  | { kind: 'playout'; goal: 'checkmate' | 'promotion'; right: string; hint?: string }
 )
